@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bitcoin Price in Satoshi</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #f7931a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: #1e1e1e;
+      padding: 2rem 3rem;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 0 15px rgba(247, 147, 26, 0.5);
+      width: 360px;
+    }
+    h1 { margin-bottom: 0.5rem; font-weight: normal; font-size: 1.6rem; }
+    h2 { margin: 0.5rem 0 1.5rem 0; font-weight: normal; font-size: 1.2rem; color: #ddd; }
+    .stat { margin: 1.2rem 0; font-size: 1.1rem; }
+    .value { font-size: 1.8rem; font-weight: bold; margin-top: 0.3rem; color: #fff; }
+    button {
+      margin-top: 1.5rem;
+      background: #f7931a;
+      border: none;
+      padding: 0.7rem 1.4rem;
+      border-radius: 6px;
+      color: #121212;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      font-size: 1.1rem;
+    }
+    button:disabled { background: #a66e0a; cursor: not-allowed; }
+    .loading { color: #f7931a !important; opacity: 0.5; }
+    .timer { font-size: 0.8rem; color: #666; margin-top: 10px; }
+    .error { color: #ff4c4c; font-size: 0.8rem; margin-top: 5px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Bitcoin Price in Satoshi</h1>
+    <h2>Satoshi / Bitcoin Market Price</h2>
+
+    <div class="stat">
+      <div>1 USD buys you</div>
+      <div id="usd-buys" class="value">Loading...</div>
+      <div>Satoshis</div>
+    </div>
+
+    <div class="stat">
+      <div>Price per 1 Satoshi (USD):</div>
+      <div id="price-per-sat" class="value">Loading...</div>
+    </div>
+
+    <div class="stat">
+      <div>Current BTC Price (USD):</div>
+      <div id="btc-price" class="value">Loading...</div>
+    </div>
+
+    <div class="stat">
+      <div>Satoshis per 1 USD:</div>
+      <div id="sats-per-usd" class="value">Loading...</div>
+    </div>
+
+    <div class="stat">
+      <div>Satoshis per 1 BTC:</div>
+      <div class="value">100,000,000</div>
+    </div>
+
+    <button id="refresh">Refresh Now</button>
+    <div id="timer" class="timer">Updating...</div>
+    <div id="error-msg" class="error"></div>
+  </div>
+
+  <script>
+    const usdBuysElem = document.getElementById('usd-buys');
+    const pricePerSatElem = document.getElementById('price-per-sat');
+    const btcPriceElem = document.getElementById('btc-price');
+    const satsPerUsdElem = document.getElementById('sats-per-usd');
+    const timerElem = document.getElementById('timer');
+    const refreshBtn = document.getElementById('refresh');
+    const errorElem = document.getElementById('error-msg');
+
+    let countdown = 15;
+    let timerInterval;
+
+    async function updatePrice() {
+      refreshBtn.disabled = true;
+      errorElem.textContent = '';
+      [usdBuysElem, pricePerSatElem, btcPriceElem, satsPerUsdElem].forEach(el => el.classList.add('loading'));
+
+      try {
+        const url = `https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&t=${Date.now()}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        const btcPrice = data.bitcoin.usd;
+
+        const satsPerUsd = 100000000 / btcPrice;
+        const pricePerSat = btcPrice / 100000000;
+
+        usdBuysElem.textContent = Math.floor(satsPerUsd).toLocaleString();
+        pricePerSatElem.textContent = `$${pricePerSat.toFixed(8)}`;
+        btcPriceElem.textContent = `$${btcPrice.toLocaleString()}`;
+        satsPerUsdElem.textContent = Math.floor(satsPerUsd).toLocaleString();
+
+        countdown = 15;
+      } catch (e) {
+        errorElem.textContent = 'Update failed. Check connection.';
+        console.error(e);
+      } finally {
+        [usdBuysElem, pricePerSatElem, btcPriceElem, satsPerUsdElem].forEach(el => el.classList.remove('loading'));
+        refreshBtn.disabled = false;
+      }
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        countdown--;
+        if (countdown <= 0) {
+          updatePrice();
+        }
+        timerElem.textContent = `Next update in ${countdown}s`;
+      }, 1000);
+    }
+
+    refreshBtn.addEventListener('click', updatePrice);
+    updatePrice();
+    startTimer();
+  </script>
+</body>
+</html>
